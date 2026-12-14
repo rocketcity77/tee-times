@@ -33,7 +33,6 @@ header p{margin:8px 0 0;color:#cfe2d8;max-width:60ch}
 .upd span{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);color:#fff}
 .upd span:empty{display:none}
 .upd #upd2{background:none;border:1px solid rgba(255,255,255,.35);font-weight:500;color:#dbeae2}
-.upd #upd3{background:none;border:1px dashed var(--sun);font-weight:500;color:#f6e7b0}
 header svg{position:absolute;right:-30px;bottom:-60px;width:min(46vw,340px);opacity:.95;pointer-events:none}
 .stale{background:var(--sun);color:var(--sunink);padding:10px 16px;font-weight:600;display:none}
 .fresh{position:sticky;top:0;z-index:6;text-decoration:none;text-align:center}
@@ -41,7 +40,7 @@ header svg{position:absolute;right:-30px;bottom:-60px;width:min(46vw,340px);opac
 <header>
   <svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="120" r="62" fill="#f2b705"/><g stroke="#f2b705" stroke-width="6" stroke-linecap="round"><path d="M100 40V22M52 60 39 47M148 60l13-13M30 104H12M170 104h18"/></g><path d="M0 112c40-14 80-14 120-4s60 8 80 2v10H0z" fill="#0b3a27"/></svg>
   <div class="wrap">
-    <div class="upd"><span id="upd1">Loading tee times</span><span id="upd2"></span><span id="upd3"></span></div>
+    <div class="upd"><span id="upd1">Loading tee times</span><span id="upd2"></span></div>
     <h1>Morning tee times</h1>
     <p id="sub">Your courses, tee times at or before 9:00 AM, day by day.</p>
   </div>
@@ -88,8 +87,6 @@ table.m{border-collapse:separate;border-spacing:3px;font-size:13px}
 .m tr.off td.c{opacity:.25}
 .m td.c .z{font-weight:500;color:var(--mute);opacity:.6}
 .m td.n small{display:block;font-size:11px;font-weight:500;color:var(--mute);margin:-6px 0 4px;white-space:nowrap}
-.m td.c.hc{outline:1.5px dashed color-mix(in srgb,currentColor 75%,transparent);outline-offset:-3px}
-.crs .cn small.hc{display:block;margin-top:2px;color:var(--mute);font-style:italic}
 .m td.nil{text-align:left;padding:2px 12px;font-weight:600;font-size:13px;line-height:1.25;color:var(--mute);background:var(--card);border-radius:6px;white-space:normal}
 .day .miss{color:var(--mute);font-size:14px;margin:10px 0 0}
 .day .miss b{color:var(--ink);font-weight:600}
@@ -101,7 +98,7 @@ table.m{border-collapse:separate;border-spacing:3px;font-size:13px}
     <h2>Where the mornings are</h2>
     <p class="note">Number of open morning times per course per day. Tap a day to jump to its times. Tap a course name to hide or show it.</p>
     <div class="scroll"><table class="m" id="mx"></table></div>
-    <div class="key"><span><i style="text-align:center;font-size:10px;line-height:14px;font-style:normal">0</i>Posted, none open</span><span><i style="background:var(--h1)"></i>1 or 2</span><span><i style="background:var(--h2)"></i>3 to 5</span><span><i style="background:var(--h3)"></i>6 or more</span><span><i class="np" style="background:repeating-linear-gradient(135deg,var(--card) 0 3px,transparent 3px 6px);border:1px solid var(--line)"></i>Not bookable yet</span><span><i style="outline:1.5px dashed var(--ink);outline-offset:-3px"></i>Checked by hand, not hourly</span></div>
+    <div class="key"><span><i style="text-align:center;font-size:10px;line-height:14px;font-style:normal">0</i>Posted, none open</span><span><i style="background:var(--h1)"></i>1 or 2</span><span><i style="background:var(--h2)"></i>3 to 5</span><span><i style="background:var(--h3)"></i>6 or more</span><span><i class="np" style="background:repeating-linear-gradient(135deg,var(--card) 0 3px,transparent 3px 6px);border:1px solid var(--line)"></i>Not bookable yet</span></div>
   </div>
 </section>
 
@@ -153,6 +150,13 @@ footer li{margin:3px 0}
 .cm li.join p{margin:2px 0 0;font-size:14px;color:var(--mute)}
 .cm li a{margin-top:8px;align-self:flex-start;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;box-sizing:border-box}
 </style>
+<section class="cm" id="linksonly" aria-labelledby="lk-h">
+  <div class="wrap">
+    <h2 id="lk-h">Check these courses directly</h2>
+    <p class="note">Their booking system doesn't allow automatic checks, so we can't show real time tee times for them here. Tap a course to see its tee times.</p>
+    <ul id="lk-list"></ul>
+  </div>
+</section>
 <section class="cm" id="community" aria-labelledby="cm-h">
   <div class="wrap">
     <h2 id="cm-h">Our community</h2>
@@ -215,15 +219,7 @@ load().then(D => {
   const up = new Date(D.updated), every = D.refresh_minutes || 0;
   const clock = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   const ago = min => min < 1 ? 'just now' : min < 60 ? `${Math.round(min)} min ago` : min < 1440 ? `${Math.round(min/60)} hr ago` : `${Math.round(min/1440)} day${min >= 2880 ? 's' : ''} ago`;
-  const snapWhen = s => { const d = new Date(s); return `${iso(d) === iso(new Date()) ? 'today' : `${DOW[d.getDay()]} ${MON[d.getMonth()]} ${d.getDate()}`} at ${clock(d)}`; };
-  const snapShort = s => { const d = new Date(s); return iso(d) === iso(new Date()) ? clock(d) : `${DOW[d.getDay()]} ${clock(d)}`; };
-  const hand = C.filter(c => c.snap);
   const stamp = () => {
-    if (hand.length) {
-      const names = [...new Set(hand.map(c => c.name.replace(/ (North|South)$/, '')))];
-      const last = hand.map(c => c.snap).sort().pop();
-      $('#upd3').textContent = `${names.join(' and ')}: checked by hand ${snapWhen(last)}, not hourly`;
-    }
     const age = (Date.now() - up.getTime()) / 6e4;
     const sameDay = iso(up) === iso(new Date());
     $('#upd1').textContent = `Updated ${sameDay ? 'today' : `${DOW[up.getDay()]} ${MON[up.getMonth()]} ${up.getDate()}`} at ${clock(up)} (${ago(age)})`;
@@ -253,7 +249,7 @@ load().then(D => {
   cu.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.cut = +b.dataset.m; save(); draw(); };
   const nine = $('#nine'); nine.checked = S.nine; nine.onchange = () => { S.nine = nine.checked; save(); draw(); };
 
-  $('#win').innerHTML = C.map(c => `<li><b>${esc(c.name)}</b>${c.city ? ` (${esc(c.city)})` : ''}: ${c.manual ? `its booking system blocks automated checks, so check it directly. <a href="${esc(c.book)}">Open its booking page</a>` : c.snap ? `its booking system blocks automated checks, so these times were checked by hand ${esc(snapWhen(c.snap))} and aren't updated hourly. Some may be gone.` : `bookable online through ${esc(md(c.through))}`}</li>`).join('');
+  $('#win').innerHTML = C.map(c => `<li><b>${esc(c.name)}</b>${c.city ? ` (${esc(c.city)})` : ''}: bookable online through ${esc(md(c.through))}</li>`).join('');
 
   function keep(t) {
     if (t[2] > S.cut) return false;
@@ -279,7 +275,7 @@ load().then(D => {
       return `<th class="${we?'we':''}">${DOW[x.getDay()].slice(0,2)}<b>${x.getDate()}</b></th>`; }).join('') + '</tr>';
     const rows = C.map((c, ci) => {
       const off = S.off.includes(c.name);
-      const name = `<td class="n"><button type="button" data-t="${ci}" aria-pressed="${!off}">${esc(c.name)}</button>${c.snap ? `<small>hand checked ${esc(snapShort(c.snap))}</small>` : ''}</td>`;
+      const name = `<td class="n"><button type="button" data-t="${ci}" aria-pressed="${!off}">${esc(c.name)}</button></td>`;
       if (c.manual) return `<tr class="${off?'off':''}">${name}<td class="nil" colspan="${dates.length}"><a href="${esc(c.book)}" target="_blank" rel="noopener">Not tracked. Tap to book</a></td></tr>`;
       const posted = dates.filter(d => !c.through || d <= c.through);
       const total = posted.reduce((s, d) => s + (by[d]?.[ci] || []).length, 0);
@@ -291,7 +287,7 @@ load().then(D => {
         if (c.through && d > c.through) return '<td class="c np" title="Not bookable yet"></td>';
         const n = (by[d]?.[ci] || []).length;
         const lv = n === 0 ? '' : n <= 2 ? ' l1' : n <= 5 ? ' l2' : ' l3';
-        return `<td class="c${lv}${c.snap ? ' hc' : ''}"><button type="button" data-d="${d}" data-c="${ci}" aria-label="${esc(c.name)} ${d}: ${n} times">${n || '<span class="z">0</span>'}</button></td>`;
+        return `<td class="c${lv}"><button type="button" data-d="${d}" data-c="${ci}" aria-label="${esc(c.name)} ${d}: ${n} times">${n || '<span class="z">0</span>'}</button></td>`;
       }).join('');
       return `<tr class="${off?'off':''}">${name}${cells}</tr>`;
     }).join('');
@@ -306,7 +302,7 @@ load().then(D => {
       const n = list.reduce((s, o) => s + o.ts.length, 0);
       const body = list.length ? list.map(({ c, ci, ts }) => {
         const href = c.dated ? c.book + d : c.book;
-        return `<div class="crs" id="c-${d}-${ci}"><div class="cn">${esc(c.name)}${c.city ? `<small>${esc(c.city)}</small>` : ''}${c.snap ? `<small class="hc">Checked by hand ${esc(snapWhen(c.snap))}. Not hourly, so some may be gone.</small>` : ''}<a href="${esc(href)}">${c.dated ? 'Book on site' : `Book on site, then pick ${DOW[x.getDay()]} ${md(d)}`}</a></div><div class="chips">${
+        return `<div class="crs" id="c-${d}-${ci}"><div class="cn">${esc(c.name)}${c.city ? `<small>${esc(c.city)}</small>` : ''}<a href="${esc(href)}">${c.dated ? 'Book on site' : `Book on site, then pick ${DOW[x.getDay()]} ${md(d)}`}</a></div><div class="chips">${
           ts.sort((a, b) => a[2] - b[2]).map(t => `<a class="t" href="${esc(href)}"><b>${fmtT(t[2])}</b><em>${ampm(t[2])}</em>${t[5]===9?'<i class="nine">9 holes</i>':''}<span>${fmtP(t[3])}</span>${t[4]!=null?`<span class="pp"><strong>${money(t[4])}</strong> per player</span>${S.players>1?`<span>${money(t[4]*S.players)} for ${S.players}</span>`:''}`:''}</a>`).join('')
         }</div></div>`;
       }).join('') : `<p class="none">No open times at or before ${cl} at any of your courses.</p>`;
@@ -327,6 +323,11 @@ load().then(D => {
     tgt?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
+  const LK = (D.links_only || []).filter(c => /^https:\/\//.test(c.url || ''));
+  if (LK.length) {
+    $('#lk-list').innerHTML = LK.map(c => `<li><b>${esc(c.name)}</b>${c.city ? `<span>${esc(c.city)}</span>` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">See tee times</a></li>`).join('');
+    $('#linksonly').style.display = 'block';
+  }
   const CM = D.community;
   if (CM && ((CM.golfers || []).length || CM.group_link)) {
     const safe = u => /^https:\/\//.test(u || '') ? u : '';
