@@ -87,6 +87,10 @@ table.m{border-collapse:separate;border-spacing:3px;font-size:13px}
 .m tr.off td.c{opacity:.25}
 .m td.c .z{font-weight:500;color:var(--mute);opacity:.6}
 .m td.n small{display:block;font-size:11px;font-weight:500;color:var(--mute);margin:-6px 0 4px;white-space:nowrap}
+.m td.n .ln{display:block;padding:6px 0 0;min-height:30px;line-height:24px}
+#lknote{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:70ch}
+#lknote:empty{display:none}
+.m tr.lk.first td{border-top:1px dashed var(--line);padding-top:6px}
 .m td.nil{text-align:left;padding:2px 12px;font-weight:600;font-size:13px;line-height:1.25;color:var(--mute);background:var(--card);border-radius:6px;white-space:normal}
 .day .miss{color:var(--mute);font-size:14px;margin:10px 0 0}
 .day .miss b{color:var(--ink);font-weight:600}
@@ -99,6 +103,7 @@ table.m{border-collapse:separate;border-spacing:3px;font-size:13px}
     <p class="note">Number of open morning times per course per day. Tap a day to jump to its times. Tap a course name to hide or show it.</p>
     <div class="scroll"><table class="m" id="mx"></table></div>
     <div class="key"><span><i style="text-align:center;font-size:10px;line-height:14px;font-style:normal">0</i>Posted, none open</span><span><i style="background:var(--h1)"></i>1 or 2</span><span><i style="background:var(--h2)"></i>3 to 5</span><span><i style="background:var(--h3)"></i>6 or more</span><span><i class="np" style="background:repeating-linear-gradient(135deg,var(--card) 0 3px,transparent 3px 6px);border:1px solid var(--line)"></i>Not bookable yet</span></div>
+    <p id="lknote"></p>
   </div>
 </section>
 
@@ -150,13 +155,6 @@ footer li{margin:3px 0}
 .cm li.join p{margin:2px 0 0;font-size:14px;color:var(--mute)}
 .cm li a{margin-top:8px;align-self:flex-start;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;box-sizing:border-box}
 </style>
-<section class="cm" id="linksonly" aria-labelledby="lk-h">
-  <div class="wrap">
-    <h2 id="lk-h">Check these courses directly</h2>
-    <p class="note">Their booking system doesn't allow automatic checks, so we can't show real time tee times for them here. Tap a course to see its tee times.</p>
-    <ul id="lk-list"></ul>
-  </div>
-</section>
 <section class="cm" id="community" aria-labelledby="cm-h">
   <div class="wrap">
     <h2 id="cm-h">Our community</h2>
@@ -259,6 +257,8 @@ load().then(D => {
     return true;
   }
 
+  const LK = (D.links_only || []).filter(c => /^https:\/\//.test(c.url || ''));  // no real time data: listed last in the grid
+  if (LK.length) $('#lknote').innerHTML = `<b>${LK.map(c => esc(c.name)).join(' and ')}:</b> their booking system doesn't allow automatic checks, so the board can't show real time tee times for them. Use their links in the grid.`;
   function draw() {
     [...pl.children].forEach((b, i) => b.setAttribute('aria-pressed', S.players === i));
     [...cu.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === S.cut));
@@ -291,7 +291,8 @@ load().then(D => {
       }).join('');
       return `<tr class="${off?'off':''}">${name}${cells}</tr>`;
     }).join('');
-    $('#mx').innerHTML = head + rows;
+    const lkRows = LK.map((c, i) => `<tr class="lk${i === 0 ? ' first' : ''}"><td class="n"><span class="ln">${esc(c.name)}</span><small>no real time data</small></td><td class="nil" colspan="${dates.length}"><a href="${esc(c.url)}" target="_blank" rel="noopener">See tee times on their site</a></td></tr>`).join('');
+    $('#mx').innerHTML = head + rows + lkRows;
 
     $('#days').innerHTML = dates.map(d => {
       const x = parse(d);
@@ -323,11 +324,6 @@ load().then(D => {
     tgt?.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
-  const LK = (D.links_only || []).filter(c => /^https:\/\//.test(c.url || ''));
-  if (LK.length) {
-    $('#lk-list').innerHTML = LK.map(c => `<li><b>${esc(c.name)}</b>${c.city ? `<span>${esc(c.city)}</span>` : ''}<a href="${esc(c.url)}" target="_blank" rel="noopener">See tee times</a></li>`).join('');
-    $('#linksonly').style.display = 'block';
-  }
   const CM = D.community;
   if (CM && ((CM.golfers || []).length || CM.group_link)) {
     const safe = u => /^https:\/\//.test(u || '') ? u : '';
