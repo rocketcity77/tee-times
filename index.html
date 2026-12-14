@@ -36,6 +36,7 @@ header p{margin:8px 0 0;color:#cfe2d8;max-width:60ch}
 .upd #upd3{background:none;border:1px dashed var(--sun);font-weight:500;color:#f6e7b0}
 header svg{position:absolute;right:-30px;bottom:-60px;width:min(46vw,340px);opacity:.95;pointer-events:none}
 .stale{background:var(--sun);color:var(--sunink);padding:10px 16px;font-weight:600;display:none}
+.fresh{position:sticky;top:0;z-index:6;text-decoration:none;text-align:center}
 </style>
 <header>
   <svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="120" r="62" fill="#f2b705"/><g stroke="#f2b705" stroke-width="6" stroke-linecap="round"><path d="M100 40V22M52 60 39 47M148 60l13-13M30 104H12M170 104h18"/></g><path d="M0 112c40-14 80-14 120-4s60 8 80 2v10H0z" fill="#0b3a27"/></svg>
@@ -46,6 +47,7 @@ header svg{position:absolute;right:-30px;bottom:-60px;width:min(46vw,340px);opac
   </div>
 </header>
 <div class="stale" id="stale"></div>
+<a class="stale fresh" id="fresh" href="">Newer tee times are ready. Tap to refresh.</a>
 
 <style>
 .controls{border-bottom:1px solid var(--line);background:var(--bg)}
@@ -342,6 +344,24 @@ load().then(D => {
   back.onclick = e => { e.preventDefault(); grid.scrollIntoView({ block: 'start', behavior: 'instant' }); };
 
   draw();
+
+  // An open page doesn't reload by itself: look for a newer update when the page comes back
+  // into view (reload right away) and every 10 minutes while it's open (offer a refresh).
+  if (!window.TEE_DATA) {
+    const newer = async () => {
+      try { const r = await fetch('data.json?v=' + Date.now(), { cache: 'no-store' });
+            if (!r.ok) return false; const n = await r.json(); return !!n.updated && n.updated !== D.updated; }
+      catch (e) { return false; }
+    };
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && await newer()) location.reload();
+    });
+    addEventListener('pageshow', async e => { if (e.persisted && await newer()) location.reload(); });
+    setInterval(async () => {
+      if (document.visibilityState === 'visible' && await newer()) $('#fresh').style.display = 'block';
+    }, 10 * 60000);
+    $('#fresh').onclick = e => { e.preventDefault(); location.reload(); };
+  }
 }).catch(err => { $('#days').textContent = 'Could not load tee time data.'; console.error(err); });
 }
 </script>
