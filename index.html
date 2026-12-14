@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morning tee times</title>
+<meta name="claude:search" content="A tee time board for a set of public golf courses that shows morning tee times, before a chosen cutoff from 9 AM to noon, day by day for about three weeks. A grid shows how many morning times each course has on each day, and a list below gives each time with how many players can book it, the price and a booking link. Filters narrow it to a cutoff time, a group size, a maximum price per player, 18 holes only, or chosen courses.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1712);--ink:light-dark(#10231b,#e6f0eb);--mute:light-dark(#566a60,#97aea2);--line:light-dark(#dfe8e2,#1c3229);--card:light-dark(#f2f6f3,#10231b);--green:light-dark(#0f4a33,#0c3a28);--sun:#f2b705;--sunink:#1d1600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+html{scroll-padding-top:16px}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#f3f8f5;position:relative;overflow:hidden}
+header .wrap{padding-top:28px;padding-bottom:22px;position:relative}
+header h1{font-size:clamp(34px,7vw,52px);font-weight:800;max-width:20ch}
+header p{margin:8px 0 0;color:#cfe2d8;max-width:60ch}
+.upd{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;position:relative;z-index:1}
+.upd span{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;background:rgba(255,255,255,.14);color:#fff}
+.upd span:empty{display:none}
+.upd #upd2{background:none;border:1px solid rgba(255,255,255,.35);font-weight:500;color:#dbeae2}
+header svg{position:absolute;right:-30px;bottom:-60px;width:min(46vw,340px);opacity:.95;pointer-events:none}
+.stale{background:var(--sun);color:var(--sunink);padding:10px 16px;font-weight:600;display:none}
+</style>
+<header>
+  <svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="120" r="62" fill="#f2b705"/><g stroke="#f2b705" stroke-width="6" stroke-linecap="round"><path d="M100 40V22M52 60 39 47M148 60l13-13M30 104H12M170 104h18"/></g><path d="M0 112c40-14 80-14 120-4s60 8 80 2v10H0z" fill="#0b3a27"/></svg>
+  <div class="wrap">
+    <div class="upd"><span id="upd1">Loading tee times</span><span id="upd2"></span></div>
+    <h1>Morning tee times</h1>
+    <p id="sub">Your courses, tee times at or before 9:00 AM, day by day.</p>
+  </div>
+</header>
+<div class="stale" id="stale"></div>
+
+<style>
+.controls{border-bottom:1px solid var(--line);background:var(--bg)}
+.controls .wrap{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;padding-top:14px;padding-bottom:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-width:44px;min-height:44px;padding:0 12px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--green);color:#fff}
+.lab{font-size:14px;color:var(--mute);margin-right:8px}
+.grp{display:flex;align-items:center;flex-wrap:wrap}
+.tog{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:500}
+.tog input{width:20px;height:20px;accent-color:var(--green)}
+</style>
+<section class="controls" aria-label="Filters">
+  <div class="wrap">
+    <div class="grp"><span class="lab">At or before</span><div class="seg" id="cut"></div></div>
+    <div class="grp"><span class="lab">Players</span><div class="seg" id="pl"></div></div>
+    <div class="grp"><span class="lab">Max per player</span><div class="seg" id="pr"></div></div>
+    <label class="tog"><input type="checkbox" id="nine"> Include 9 hole times</label>
+  </div>
+</section>
+
+<style>
+.over{padding:22px 0 8px}
+.over h2{font-size:28px;font-weight:800}
+.over .note{color:var(--mute);font-size:14px;margin:4px 0 12px}
+table.m{border-collapse:separate;border-spacing:3px;font-size:13px}
+.m th{font-weight:600;color:var(--mute);text-align:center;padding:0 0 2px}
+.m th.we{color:var(--ink);background:color-mix(in srgb,var(--sun) 22%,transparent);border-radius:6px}
+.m th b{display:block;font-size:15px;color:var(--ink)}
+.m td.n{position:sticky;left:0;background:var(--bg);text-align:left;padding:0 8px 0 0;white-space:nowrap;font-weight:600;font-size:14px;z-index:1}
+.m td.n button{border:0;background:none;padding:6px 0;font-weight:600;text-align:left;min-height:36px}
+.m td.n button[aria-pressed=false]{color:var(--mute);text-decoration:line-through}
+.m td.c{width:34px;min-width:34px;height:34px;text-align:center;border-radius:6px;background:var(--card);font-weight:700;padding:0}
+.m td.c button{width:100%;height:34px;border:0;background:none;font-weight:700}
+.m td.np{background:repeating-linear-gradient(135deg,var(--card) 0 4px,transparent 4px 8px)}
+.m td.man{background:none;border:1px dashed var(--line)}
+.m tr.off td.c{opacity:.25}
+.m td.c .z{font-weight:500;color:var(--mute);opacity:.6}
+.m td.nil{text-align:left;padding:2px 12px;font-weight:600;font-size:13px;line-height:1.25;color:var(--mute);background:var(--card);border-radius:6px;white-space:normal}
+.day .miss{color:var(--mute);font-size:14px;margin:10px 0 0}
+.day .miss b{color:var(--ink);font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:var(--card)}
+</style>
+<section class="over" id="grid">
+  <div class="wrap">
+    <h2>Where the mornings are</h2>
+    <p class="note">Number of open morning times per course per day. Tap a day to jump to its times. Tap a course name to hide or show it.</p>
+    <div class="scroll"><table class="m" id="mx"></table></div>
+    <div class="key"><span><i style="text-align:center;font-size:10px;line-height:14px;font-style:normal">0</i>Posted, none open</span><span><i style="background:color-mix(in srgb,var(--sun) 30%,var(--card))"></i>1 or 2</span><span><i style="background:color-mix(in srgb,var(--sun) 65%,var(--card))"></i>3 to 5</span><span><i style="background:var(--sun)"></i>6 or more</span><span><i class="np" style="background:repeating-linear-gradient(135deg,var(--card) 0 3px,transparent 3px 6px);border:1px solid var(--line)"></i>Not bookable yet</span></div>
+  </div>
+</section>
+
+<style>
+.days{padding:18px 0 40px}
+.day{border-top:3px solid var(--green);padding:14px 0 18px}
+.day.we h3{color:var(--green)}
+.day.we h3::after{content:"Weekend";font:600 12px Barlow,sans-serif;background:var(--sun);color:var(--sunink);border-radius:4px;padding:2px 6px;align-self:center}
+.day h3{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;margin:-10px 0 0;font-size:26px;font-weight:800;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.day h3 small{font-family:Barlow,sans-serif;font-size:14px;font-weight:500;color:var(--mute)}
+.day .none{color:var(--mute);margin:6px 0 0}
+.crs{scroll-margin-top:64px;display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.crs:last-child{border-bottom:0}
+.crs .cn{font-weight:600}
+.crs .cn small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.crs .cn a{display:inline-block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
+.crs.hl{background:color-mix(in srgb,var(--sun) 14%,transparent);border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.t{display:block;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-width:104px;background:var(--card)}
+.t:hover{border-color:var(--green)}
+.t b{font-family:"Barlow Condensed",sans-serif;font-size:21px;font-weight:800}
+.t em{font-style:normal;font-size:13px;color:var(--mute);margin-left:3px}
+.t span{display:block;font-size:13px;color:var(--mute)}
+.t .pp{color:var(--ink)}
+.t .pp strong{font-weight:700}
+.t .nine{display:inline-block;font-size:11px;font-weight:600;background:var(--sun);color:var(--sunink);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:3px}
+@media (max-width:600px){.crs{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="days">
+  <div class="wrap" id="days"></div>
+</section>
+
+<style>
+footer{background:var(--card);border-top:1px solid var(--line);padding:24px 0 40px;font-size:14px;color:var(--mute)}
+footer h3{font-size:20px;color:var(--ink);margin-bottom:8px}
+footer ul{margin:6px 0 0;padding-left:18px}
+footer li{margin:3px 0}
+</style>
+<a class="back" id="back" href="#grid">Back to grid</a>
+<style>
+.back{position:fixed;right:16px;bottom:16px;z-index:5;background:var(--green);color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:12px 18px;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:none}
+.back.on{display:block}
+</style>
+<footer>
+  <div class="wrap">
+    <h3>About these times</h3>
+    <p>Prices are per player: the lowest online rate each booking site shows for that time, before any booking fee. Pick a player count above to see the total for your group. Tapping a time opens that course's booking page on that day, where you choose the time and book. Times go quickly, so a time can be gone by the time you get there. Booking windows:</p>
+    <ul id="win"></ul>
+  </div>
+</footer>
+
+<script>
+window.TEE_DATA = /*TEE_DATA*/null;
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const fmtT = m => { const h = Math.floor(m/60), mm = m%60; return `${(h%12)||12}:${pad(mm)}`; };
+const ampm = m => m < 720 ? 'AM' : 'PM';
+const money = v => '$' + (Math.round(v*100) % 100 ? (Math.round(v*100)/100).toFixed(2) : Math.round(v));
+const fmtP = p => { const a = [...String(p)].map(Number); if (a.length === 1) return `${a[0]} player${a[0]>1?'s':''}`;
+  const lo = a[0], hi = a[a.length-1]; const run = hi - lo + 1 === a.length;
+  if (run && a.length === 2) return `${lo} or ${hi} players`; return run ? `${lo} to ${hi} players` : `${a.join(', ')} players`; };
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const longDay = d => `${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getDay()]}, ${MON[d.getMonth()]} ${d.getDate()}`;
+
+let S = { players: 0, nine: false, off: [], cut: 540, maxp: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem('teeboard') || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem('teeboard', JSON.stringify(S)); } catch (e) {} };
+
+async function load() {
+  if (window.TEE_DATA) return window.TEE_DATA;
+  const r = await fetch('data.json?v=' + Date.now(), { cache: 'no-store' }); return r.json();
+}
+
+load().then(D => {
+  const C = D.courses;
+  const cuts = D.cutoffs || [D.cutoff];
+  if (!cuts.includes(S.cut)) S.cut = cuts[0];
+  const today = iso(new Date());
+  const all = [...Array(D.days)].map((_, k) => { const d = parse(D.start); d.setDate(d.getDate()+k); return iso(d); });
+  const now = new Date(), nowM = now.getHours()*60 + now.getMinutes();
+  const md = s => { const x = parse(s); return `${MON[x.getMonth()]} ${x.getDate()}`; };
+  const cutLabel = m => m === 720 ? '12:00 PM' : `${fmtT(m)} ${ampm(m)}`;
+  const cutShort = m => m === 720 ? '12 PM' : `${(Math.floor(m/60)%12)||12} AM`;
+  const up = new Date(D.updated), every = D.refresh_minutes || 0;
+  const clock = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+  const ago = min => min < 1 ? 'just now' : min < 60 ? `${Math.round(min)} min ago` : min < 1440 ? `${Math.round(min/60)} hr ago` : `${Math.round(min/1440)} day${min >= 2880 ? 's' : ''} ago`;
+  const stamp = () => {
+    const age = (Date.now() - up.getTime()) / 6e4;
+    const sameDay = iso(up) === iso(new Date());
+    $('#upd1').textContent = `Updated ${sameDay ? 'today' : `${DOW[up.getDay()]} ${MON[up.getMonth()]} ${up.getDate()}`} at ${clock(up)} (${ago(age)})`;
+    if (every) {
+      const next = new Date(up.getTime() + every * 6e4);
+      const word = every === 60 ? 'every hour' : every % 60 ? `every ${every} min` : `every ${every/60} hours`;
+      $('#upd2').textContent = age < every * 1.5 ? `Updates about ${word}, next around ${clock(next)}` : `Updates about ${word}`;
+    } else {
+      $('#upd2').textContent = 'One time snapshot, not updating on its own yet';
+    }
+    const st = $('#stale');
+    const late = every ? age > every * 2.5 : age > 720;
+    st.style.display = late ? 'block' : 'none';
+    st.textContent = every ? `No update for ${ago(age).replace(' ago', '')}. The ${every === 60 ? 'hourly' : 'scheduled'} refresh may have stopped, so some of these times may be gone.`
+                           : `These times were checked ${ago(age)}. Many will be gone; refresh before you rely on them.`;
+  };
+  stamp(); setInterval(stamp, 60000);
+
+  const pl = $('#pl'), cu = $('#cut'), pr = $('#pr');
+  const steps = D.price_steps || [60, 75, 100];
+  if (S.maxp && !steps.includes(S.maxp)) S.maxp = 0;
+  pr.innerHTML = [0, ...steps].map(v => `<button type="button" data-v="${v}">${v ? '$' + v : 'Any'}</button>`).join('');
+  pr.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.maxp = +b.dataset.v; save(); draw(); };
+  pl.innerHTML = ['Any',1,2,3,4].map((v, i) => `<button type="button" data-p="${i}">${v}</button>`).join('');
+  pl.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.players = +b.dataset.p; save(); draw(); };
+  cu.innerHTML = cuts.map(m => `<button type="button" data-m="${m}">${cutShort(m)}</button>`).join('');
+  cu.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.cut = +b.dataset.m; save(); draw(); };
+  const nine = $('#nine'); nine.checked = S.nine; nine.onchange = () => { S.nine = nine.checked; save(); draw(); };
+
+  $('#win').innerHTML = C.map(c => `<li><b>${esc(c.name)}</b>${c.city ? ` (${esc(c.city)})` : ''}: ${c.manual ? `its booking system blocks automated checks, so check it directly. <a href="${esc(c.book)}">Open its booking page</a>` : `bookable online through ${esc(md(c.through))}`}</li>`).join('');
+
+  function keep(t) {
+    if (t[2] > S.cut) return false;
+    if (!S.nine && t[5] === 9) return false;
+    if (S.players && !String(t[3]).includes(String(S.players))) return false;
+    if (S.maxp && t[4] != null && t[4] > S.maxp) return false;
+    return true;
+  }
+
+  function draw() {
+    [...pl.children].forEach((b, i) => b.setAttribute('aria-pressed', S.players === i));
+    [...cu.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === S.cut));
+    [...pr.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === S.maxp));
+    const pastCut = nowM > S.cut;
+    const dates = all.filter(d => d > today || (d === today && !pastCut));
+    const cl = cutLabel(S.cut) + (S.maxp ? ` for $${S.maxp} or less` : '') + (S.players ? ` with room for ${S.players}` : '');
+    $('#sub').textContent = `${C.length} tee sheets, times at or before ${cl}, ${md(dates[0] || all[0])} to ${md(all[all.length-1])}.`;
+    const T = D.times.filter(keep);
+    const by = {};
+    for (const t of T) ((by[t[1]] ||= {})[t[0]] ||= []).push(t);
+
+    const head = '<tr><td class="n"></td>' + dates.map(d => { const x = parse(d), we = x.getDay()%6===0;
+      return `<th class="${we?'we':''}">${DOW[x.getDay()].slice(0,2)}<b>${x.getDate()}</b></th>`; }).join('') + '</tr>';
+    const rows = C.map((c, ci) => {
+      const off = S.off.includes(c.name);
+      const name = `<td class="n"><button type="button" data-t="${ci}" aria-pressed="${!off}">${esc(c.name)}</button></td>`;
+      if (c.manual) return `<tr class="${off?'off':''}">${name}<td class="nil" colspan="${dates.length}">Can't be checked automatically. <a href="${esc(c.book)}">Open its booking page</a></td></tr>`;
+      const posted = dates.filter(d => !c.through || d <= c.through);
+      const total = posted.reduce((s, d) => s + (by[d]?.[ci] || []).length, 0);
+      if (posted.length && total === 0) {
+        const rest = dates.length - posted.length;
+        return `<tr class="${off?'off':''}">${name}<td class="nil" colspan="${posted.length}">${S.maxp || S.players ? 'None that match' : `None at or before ${cutLabel(S.cut)}`} through ${esc(md(posted[posted.length-1]))}</td>${'<td class="c np"></td>'.repeat(rest)}</tr>`;
+      }
+      const cells = dates.map(d => {
+        if (c.through && d > c.through) return '<td class="c np" title="Not bookable yet"></td>';
+        const n = (by[d]?.[ci] || []).length;
+        const bg = n === 0 ? '' : n <= 2 ? 'color-mix(in srgb,var(--sun) 30%,var(--card))' : n <= 5 ? 'color-mix(in srgb,var(--sun) 65%,var(--card))' : 'var(--sun)';
+        return `<td class="c" style="${bg ? `background:${bg};color:var(--sunink)` : ''}"><button type="button" data-d="${d}" data-c="${ci}" aria-label="${esc(c.name)} ${d}: ${n} times">${n || '<span class="z">0</span>'}</button></td>`;
+      }).join('');
+      return `<tr class="${off?'off':''}">${name}${cells}</tr>`;
+    }).join('');
+    $('#mx').innerHTML = head + rows;
+
+    $('#days').innerHTML = dates.map(d => {
+      const x = parse(d);
+      const shown = C.map((c, ci) => ({ c, ci })).filter(o => !S.off.includes(o.c.name) && !o.c.manual);
+      const list = shown.map(o => ({ ...o, ts: by[d]?.[o.ci] || [] })).filter(o => o.ts.length);
+      const none = shown.filter(o => (!o.c.through || d <= o.c.through) && !(by[d]?.[o.ci] || []).length).map(o => esc(o.c.name));
+      const later = shown.filter(o => o.c.through && d > o.c.through).map(o => esc(o.c.name));
+      const n = list.reduce((s, o) => s + o.ts.length, 0);
+      const body = list.length ? list.map(({ c, ci, ts }) => {
+        const href = c.dated ? c.book + d : c.book;
+        return `<div class="crs" id="c-${d}-${ci}"><div class="cn">${esc(c.name)}${c.city ? `<small>${esc(c.city)}</small>` : ''}<a href="${esc(href)}">${c.dated ? 'Book on site' : `Book on site, then pick ${DOW[x.getDay()]} ${md(d)}`}</a></div><div class="chips">${
+          ts.sort((a, b) => a[2] - b[2]).map(t => `<a class="t" href="${esc(href)}"><b>${fmtT(t[2])}</b><em>${ampm(t[2])}</em>${t[5]===9?'<i class="nine">9 holes</i>':''}<span>${fmtP(t[3])}</span>${t[4]!=null?`<span class="pp"><strong>${money(t[4])}</strong> per player</span>${S.players>1?`<span>${money(t[4]*S.players)} for ${S.players}</span>`:''}`:''}</a>`).join('')
+        }</div></div>`;
+      }).join('') : `<p class="none">No open times at or before ${cl} at any of your courses.</p>`;
+      const miss = (none.length ? `<p class="miss"><b>None at or before ${cl}:</b> ${none.join(', ')}</p>` : '') +
+                   (later.length ? `<p class="miss"><b>Not bookable yet:</b> ${later.join(', ')}</p>` : '');
+      return `<article class="day${x.getDay()%6===0 ? ' we' : ''}" id="d-${d}"><h3>${longDay(x)} <small>${n} time${n===1?'':'s'}</small></h3>${body}${list.length ? miss : (later.length ? miss.replace(/<p class="miss"><b>None[^]*?<\/p>/, '') : '')}</article>`;
+    }).join('');
+  }
+
+  $('#mx').onclick = e => {
+    const t = e.target.closest('button[data-t]');
+    if (t) { const name = C[+t.dataset.t].name; S.off = S.off.includes(name) ? S.off.filter(x => x !== name) : [...S.off, name]; save(); draw(); return; }
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    document.querySelectorAll('.crs.hl').forEach(x => x.classList.remove('hl'));
+    const row = document.getElementById(`c-${b.dataset.d}-${b.dataset.c}`);
+    const tgt = row || document.getElementById(`d-${b.dataset.d}`);
+    if (row) row.classList.add('hl');
+    tgt?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+
+  const back = $('#back'), grid = $('#grid');
+  const onScroll = () => back.classList.toggle('on', grid.getBoundingClientRect().bottom < 0);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  back.onclick = e => { e.preventDefault(); grid.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+
+  draw();
+}).catch(err => { $('#days').textContent = 'Could not load tee time data.'; console.error(err); });
+}
+</script>
+</body>
+</html>
